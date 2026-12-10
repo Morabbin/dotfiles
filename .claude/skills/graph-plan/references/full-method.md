@@ -86,7 +86,7 @@ Model per task, matched to the hardest part, not the average:
 - routine (Fusion by default): mechanical, fully specified work (fixed-spec scripts, inventories, archiving, labelled corpora, checklist triage) and ordinary engineering with clear acceptance criteria (features following a pattern, docs rewrites, per-target harnesses, benchmarks, wiring); per-task cost drops while Fusion escalates hard steps itself. Without Fusion, or on the owner's override, use smallest (Haiku-class) for mechanical work and mid (Sonnet-class) for ordinary engineering;
 - large (Opus-class): proofs, parsers, protocol state machines, anything where a subtle mistake survives tests; spec-style writing;
 - largest (Fable-class), sparingly: designs everything downstream depends on, and the review gates.
-Large and largest tasks never default to Fusion, so hard tasks keep a known, strong author; gated tasks also name an explicit model, so the owner knows what will act. The owner can override; record overrides in the plan.
+Large and largest tasks never default to Fusion, so hard tasks keep a known, strong author; gates, including gated tasks, stay on the largest model, so an irreversible action has a known, strong actor. The owner can override; record overrides in the plan.
 
 ## Task prompt template
 
@@ -161,7 +161,7 @@ A final agent writes the report markdown from the non-confidential findings plus
   ],
   "tasks": [
     { "id": "T0.1", "milestone": "M0", "name": "One local check command", "model": "Fusion", "deps": [], "status": "done" },
-    { "id": "T0.2", "milestone": "M0", "name": "Delete stale branches", "model": "Haiku", "deps": [], "gate": true },
+    { "id": "T0.2", "milestone": "M0", "name": "Delete stale branches", "model": "Fable", "deps": [], "gate": true },
     { "id": "T1.1", "milestone": "M1", "name": "Parser with a round-trip proof", "model": "Opus", "deps": ["T0.1"], "asks": ["A1"], "status": "running" },
     { "id": "T1.2", "milestone": "M1", "name": "Benchmarks", "model": "Fusion", "deps": ["T1.1"], "asks": ["A1"] },
     { "id": "R1", "milestone": "M1", "kind": "gate", "name": "Review gate after M0 and M1; T1.2 carved out to R2", "model": "Fable", "deps": ["T0.1", "T0.2", "T1.1"] },

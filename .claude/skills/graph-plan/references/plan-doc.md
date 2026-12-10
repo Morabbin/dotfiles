@@ -38,7 +38,7 @@ Match the model to the hardest part of the task, not the average part.
 - **Large model (Opus-class):** proofs, parsers, protocol state machines, anything where a subtle mistake survives the tests; and spec-style writing.
 - **Largest model (Fable-class), sparingly:** design that everything downstream depends on (a schema, a catalogue format) and the adversarial review gates.
 
-Large and largest tasks never default to Fusion: hard tasks keep a known, strong author, and gate reviewers must be provably non-authors (`review-gate.md`, "Author exclusion"). A gated task (irreversible outward step) also names an explicit model, so the owner knows what will act when approving it.
+Large and largest tasks never default to Fusion: hard tasks keep a known, strong author, and gate reviewers must be provably non-authors (`review-gate.md`, "Author exclusion"). Gates stay on the largest model: that covers review gates and gated tasks (irreversible outward step), so an irreversible action has a known, strong actor and the owner knows what will act when approving it.
 
 The owner can override any choice; record overrides in the plan ("Q5: the JSON parser goes to Opus").
 
