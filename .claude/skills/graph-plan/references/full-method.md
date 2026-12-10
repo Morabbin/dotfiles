@@ -82,7 +82,7 @@ Sections: Summary (goal and what "done" means); Asks (every owner ask, quoted wi
 
 Task row: id `T<milestone>.<n>` (follow-ups take the next free number); a one-line outcome; the asks it serves (`A<n>`); deps that must be **merged** first; gate flag for an irreversible outward step; status (todo, running, review, done, deferred). One PR per task; a task needing two PRs is two tasks.
 
-Model: every task runs on Fusion, which orchestrates several models per turn and escalates hard steps itself; tasks and gates name no model. Where the runtime doesn't offer Fusion, every task runs on its default model; record that in the plan.
+Model: every task runs on Fusion, which orchestrates several models per turn and escalates hard steps itself; tasks and gates name no model.
 
 ## Task prompt template
 

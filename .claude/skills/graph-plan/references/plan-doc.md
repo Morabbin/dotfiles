@@ -31,7 +31,7 @@ Keep tasks to one PR each. If a task needs two PRs, it is two tasks.
 
 ## Model
 
-Every task runs on Fusion; tasks and gates name no model. Fusion orchestrates several models per turn and escalates hard steps itself, so the planner doesn't pick a model per task. Where the runtime doesn't offer Fusion, every task runs on its default model; record that in the plan. Gate reviewers, skeptics and advisors are picked at gate time from non-author models and never run on Fusion (`review-gate.md`, "Author exclusion").
+Every task runs on Fusion; tasks and gates name no model. Fusion orchestrates several models per turn and escalates hard steps itself, so the planner doesn't pick a model per task. Gate reviewers, skeptics and advisors are picked at gate time from non-author models and never run on Fusion (`review-gate.md`, "Author exclusion").
 
 ## Graph data
 
