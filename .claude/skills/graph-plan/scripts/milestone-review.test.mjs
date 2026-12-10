@@ -94,3 +94,8 @@ test('the gate refuses to run when every model is an author', async () => {
 test('empty authorModels is rejected', async () => {
   await assert.rejects(run({ args: { ...withMessages, authorModels: [] }, refutation: NONE }), /authorModels must be a non-empty array/)
 })
+
+test('Fusion is rejected as a reviewer or advisor', async () => {
+  await assert.rejects(run({ args: { ...withMessages, reviewerModels: ['model-b', 'Fusion'] }, refutation: NONE }), /must not include Fusion/)
+  await assert.rejects(run({ args: { ...withMessages, advisorModels: ['model-b', 'auto/hydrafusion'] }, refutation: NONE }), /must not include Fusion/)
+})

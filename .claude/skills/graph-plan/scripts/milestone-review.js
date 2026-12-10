@@ -10,8 +10,9 @@ export const meta = {
 }
 
 // args: { gate, milestone, repo, planDir, checkCommand, carryOver?, confidentialFile?,
-//         authorModels: string[] (every model that wrote or revised the work under review, including the planner and advisors consulted),
-//         reviewerModels: string[] (candidate reviewers; author models are removed),
+//         authorModels: string[] (every model that wrote or revised the work under review: the models in the Fusion task sessions'
+//           usage records, or else every model Fusion can route to, plus the planner and advisors consulted),
+//         reviewerModels: string[] (candidate reviewers, never Fusion; author models are removed),
 //         asksFile?, ownerMessages?,
 //         extraLenses?: [{key, prompt}], advisorModels?: [string, string], standingRules? }
 // asksFile: the asks ledger (every owner ask, quoted with its source, traced to tasks); default <planDir>/asks.md.
@@ -28,6 +29,10 @@ for (const k of ['authorModels', 'reviewerModels']) {
 // No reviewer, skeptic or advisor may be a model that wrote the work. With no non-author model left, the gate cannot run.
 const norm = m => String(m).trim().toLowerCase().replace(/^[^/]*\//, '')
 const isAuthor = m => A.authorModels.some(a => norm(a) === norm(m))
+// Fusion hides which models it routes to, so it can never be shown to be a non-author.
+const isFusion = m => /fusion/.test(norm(m))
+const fusionRoles = [...A.reviewerModels, ...(A.advisorModels || [])].filter(isFusion)
+if (fusionRoles.length) throw new Error(`milestone-review: reviewerModels and advisorModels must not include Fusion (${fusionRoles.join(', ')}); pick concrete non-author models`)
 const pool = A.reviewerModels.filter(m => !isAuthor(m))
 if (!pool.length) throw new Error(`milestone-review: no non-author model available; cannot run an adversarial review. Escalate to the owner. Authors: ${A.authorModels.join(', ')}`)
 const pick = i => pool[i % pool.length]

@@ -24,22 +24,14 @@ The plan doc is a readable document the owner signs off (in a Claude project, a 
 | outcome | one line, phrased as the result ("Verified JSON parser replacing the trusted one") |
 | asks | the owner asks (`A<n>`) this task serves |
 | deps | ids that must be **merged** first |
-| model | see below |
 | gate | true if the task's outward step is irreversible and needs the owner |
 | status | todo, running, review, done, deferred |
 
 Keep tasks to one PR each. If a task needs two PRs, it is two tasks.
 
-## Choosing the model
+## Model
 
-Match the model to the hardest part of the task, not the average part.
-
-- **Smallest model (Haiku-class):** mechanical, well-specified work: a script with a fixed spec, branch inventories, archiving, labelled corpora, triage against a checklist.
-- **Mid model (Sonnet-class):** ordinary engineering with clear acceptance criteria: features following an existing pattern, docs rewrites, harnesses repeated per target, benchmarks, wiring.
-- **Large model (Opus-class):** proofs, parsers, protocol state machines, anything where a subtle mistake survives the tests; and spec-style writing.
-- **Largest model (Fable-class), sparingly:** design that everything downstream depends on (a schema, a catalogue format) and the adversarial review gates.
-
-The owner can override any choice; record overrides in the plan ("Q5: the JSON parser goes to Opus").
+Every task runs on Fusion; tasks and gates name no model. Fusion orchestrates several models per turn and escalates hard steps itself, so the planner doesn't pick a model per task. Gate reviewers, skeptics and advisors are picked at gate time from non-author models and never run on Fusion (`review-gate.md`, "Author exclusion").
 
 ## Graph data
 
