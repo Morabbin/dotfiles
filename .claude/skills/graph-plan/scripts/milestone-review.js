@@ -29,6 +29,10 @@ for (const k of ['authorModels', 'reviewerModels']) {
 // No reviewer, skeptic or advisor may be a model that wrote the work. With no non-author model left, the gate cannot run.
 const norm = m => String(m).trim().toLowerCase().replace(/^[^/]*\//, '')
 const isAuthor = m => A.authorModels.some(a => norm(a) === norm(m))
+// Fusion hides which models it routes to, so it can never be shown to be a non-author.
+const isFusion = m => /fusion/.test(norm(m))
+const fusionRoles = [...A.reviewerModels, ...(A.advisorModels || [])].filter(isFusion)
+if (fusionRoles.length) throw new Error(`milestone-review: reviewerModels and advisorModels must not include Fusion (${fusionRoles.join(', ')}); pick concrete non-author models`)
 const pool = A.reviewerModels.filter(m => !isAuthor(m))
 if (!pool.length) throw new Error(`milestone-review: no non-author model available; cannot run an adversarial review. Escalate to the owner. Authors: ${A.authorModels.join(', ')}`)
 const pick = i => pool[i % pool.length]
