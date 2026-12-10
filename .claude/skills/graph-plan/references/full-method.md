@@ -83,11 +83,10 @@ Sections: Summary (goal and what "done" means); Asks (every owner ask, quoted wi
 Task row: id `T<milestone>.<n>` (follow-ups take the next free number); a one-line outcome; the asks it serves (`A<n>`); deps that must be **merged** first; model; gate flag for an irreversible outward step; status (todo, running, review, done, deferred). One PR per task; a task needing two PRs is two tasks.
 
 Model per task, matched to the hardest part, not the average:
-- smallest (Haiku-class): mechanical, fully specified work: fixed-spec scripts, inventories, archiving, labelled corpora, checklist triage;
-- mid (Sonnet-class): ordinary engineering with clear acceptance criteria, features following a pattern, docs rewrites, per-target harnesses, benchmarks, wiring;
+- routine (Fusion by default): mechanical, fully specified work (fixed-spec scripts, inventories, archiving, labelled corpora, checklist triage) and ordinary engineering with clear acceptance criteria (features following a pattern, docs rewrites, per-target harnesses, benchmarks, wiring); per-task cost drops while Fusion escalates hard steps itself. Without Fusion, or on the owner's override, use smallest (Haiku-class) for mechanical work and mid (Sonnet-class) for ordinary engineering;
 - large (Opus-class): proofs, parsers, protocol state machines, anything where a subtle mistake survives tests; spec-style writing;
 - largest (Fable-class), sparingly: designs everything downstream depends on, and the review gates.
-The owner can override; record overrides in the plan.
+Large and largest tasks never default to Fusion, so hard tasks keep a known, strong author; gated tasks also name an explicit model, so the owner knows what will act. The owner can override; record overrides in the plan.
 
 ## Task prompt template
 
@@ -125,7 +124,7 @@ Before sending: the scope and done criteria cover the whole ask the task serves 
 
 **Placement.** Gate R*k* sits between milestone M*k* and M*k*+1. It waits for every M*k* task (minus named carve-outs) and the previous gate. It blocks every M*k*+1 task not yet started when the gate is added; running or merged tasks are not stopped, the review covers them as they stand. It covers the whole project, not just M*k*: code, tests, proofs or type-level guarantees, docs, the plan, graph, tracker, open follow-ups and the confidential file. A carved-out task is reviewed by the next gate. If milestones overlap in time, define gates by what they block. If gates are added mid-project, merge finished milestones' boundaries into the first gate. No gate after the last milestone by default. Tell the owner what the gates add to the critical path. Start a gate only after its PRs merged and main was rebuilt.
 
-Author exclusion: no reviewer, skeptic, advisor or approver may be a model that wrote or revised the work under review (task models, the planner's model, sub-agents, advisors consulted while writing). Substitute another strong model, preferably from a different family; if none is available, the gate reports it cannot run an adversarial review and escalates to the owner.
+Author exclusion: no reviewer, skeptic, advisor or approver may be a model that wrote or revised the work under review (task models, the planner's model, sub-agents, advisors consulted while writing). For a task run on Fusion, the authors are the models its usage records show, or else every model Fusion can route to; reviewers, skeptics, advisors and approvers never run on Fusion. Substitute another strong model, preferably from a different family; if none is available, the gate reports it cannot run an adversarial review and escalates to the owner.
 
 **Flow.**
 1. *Review.* A reviewer (largest non-author model), read-only (no pushes, PRs or plan edits), assumes the work is worse than it claims and looks for what is wrong, weak or missing. Every gate runs the asks lens (below), whatever other lenses it picks.
@@ -154,19 +153,19 @@ A final agent writes the report markdown from the non-confidential findings plus
 {
   "title": "Example task graph",
   "planUrl": "https://example.com/plan",
-  "models": ["Haiku", "Sonnet", "Opus", "Fable"],
+  "models": ["Fusion", "Haiku", "Sonnet", "Opus", "Fable"],
   "milestones": { "M0": "Foundation", "M1": "Core library", "M2": "Integrations" },
   "asks": [
     { "id": "A1", "text": "A verified parser, with benchmarks", "source": "kickoff message, 2026-01-05", "coverage": "full" },
     { "id": "A2", "text": "Support every integration target", "source": "chat, 2026-01-09", "coverage": "narrowed", "decision": "owner, chat 2026-01-10: first target only for now" }
   ],
   "tasks": [
-    { "id": "T0.1", "milestone": "M0", "name": "One local check command", "model": "Haiku", "deps": [], "status": "done" },
+    { "id": "T0.1", "milestone": "M0", "name": "One local check command", "model": "Fusion", "deps": [], "status": "done" },
     { "id": "T0.2", "milestone": "M0", "name": "Delete stale branches", "model": "Haiku", "deps": [], "gate": true },
     { "id": "T1.1", "milestone": "M1", "name": "Parser with a round-trip proof", "model": "Opus", "deps": ["T0.1"], "asks": ["A1"], "status": "running" },
-    { "id": "T1.2", "milestone": "M1", "name": "Benchmarks", "model": "Sonnet", "deps": ["T1.1"], "asks": ["A1"] },
+    { "id": "T1.2", "milestone": "M1", "name": "Benchmarks", "model": "Fusion", "deps": ["T1.1"], "asks": ["A1"] },
     { "id": "R1", "milestone": "M1", "kind": "gate", "name": "Review gate after M0 and M1; T1.2 carved out to R2", "model": "Fable", "deps": ["T0.1", "T0.2", "T1.1"] },
-    { "id": "T2.1", "milestone": "M2", "name": "First integration", "model": "Sonnet", "deps": ["T1.1", "R1"], "asks": ["A2"] }
+    { "id": "T2.1", "milestone": "M2", "name": "First integration", "model": "Fusion", "deps": ["T1.1", "R1"], "asks": ["A2"] }
   ]
 }
 ```

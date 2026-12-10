@@ -10,8 +10,9 @@ export const meta = {
 }
 
 // args: { gate, milestone, repo, planDir, checkCommand, carryOver?, confidentialFile?,
-//         authorModels: string[] (every model that wrote or revised the work under review, including the planner and advisors consulted),
-//         reviewerModels: string[] (candidate reviewers; author models are removed),
+//         authorModels: string[] (every model that wrote or revised the work under review, including the planner and advisors consulted;
+//           for a task run on Fusion, the concrete models its usage records show, or else every model Fusion can route to),
+//         reviewerModels: string[] (candidate reviewers, never Fusion; author models are removed),
 //         asksFile?, ownerMessages?,
 //         extraLenses?: [{key, prompt}], advisorModels?: [string, string], standingRules? }
 // asksFile: the asks ledger (every owner ask, quoted with its source, traced to tasks); default <planDir>/asks.md.
