@@ -17,7 +17,7 @@ Talks to the owner and starts work. Per event:
 
 | Event | Coordinator does |
 |---|---|
-| Owner signs off / says go | starts one thread per task in the first wave file, on each task's model, using the prompt verbatim; records ids in the tracker |
+| Owner signs off / says go | starts one thread per task in the first wave file, on Fusion, using the prompt verbatim; records ids in the tracker |
 | A task thread's PR is ready | tells the owner (one line, link); waits for go-ahead |
 | Owner says merge | relays to the task threads with the owner's message attached; after the batch, makes sure main was rebuilt with the check command |
 | PRs merged | tells the planner which PRs merged (numbers, merge commits) and anything the threads flagged for the plan |
@@ -34,7 +34,7 @@ One long-lived thread that owns the plan doc, the graph, the tracker, the asks l
 
 - Before each wave: write the prompts for every task that will become startable when the current PRs merge, so the coordinator never waits on writing. Use `task-prompt-template.md`.
 - On merges: check each PR against its task's whole scope and the asks it serves; a shortfall becomes a follow-up task and a line to the owner. Then mark tasks done, update the graph's status lists, republish the graph, and send the coordinator the prompts that just became startable.
-- On follow-ups: add a task (id, model, deps, prompt) instead of widening a running task. Name the follow-up after the task it finishes ("T1.4 follow-ups: …").
+- On follow-ups: add a task (id, deps, prompt) instead of widening a running task. Name the follow-up after the task it finishes ("T1.4 follow-ups: …").
 - On gates: write the reviewer prompt from `review-gate.md`, then apply the outcome (step 4 of the gate) and record the plan changes in the gate's report.
 - Keep the tracker consistent with the graph. One person editing statuses is what keeps them true.
 

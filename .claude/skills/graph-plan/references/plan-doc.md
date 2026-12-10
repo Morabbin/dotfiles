@@ -24,23 +24,14 @@ The plan doc is a readable document the owner signs off (in a Claude project, a 
 | outcome | one line, phrased as the result ("Verified JSON parser replacing the trusted one") |
 | asks | the owner asks (`A<n>`) this task serves |
 | deps | ids that must be **merged** first |
-| model | see below |
 | gate | true if the task's outward step is irreversible and needs the owner |
 | status | todo, running, review, done, deferred |
 
 Keep tasks to one PR each. If a task needs two PRs, it is two tasks.
 
-## Choosing the model
+## Model
 
-Match the model to the hardest part of the task, not the average part.
-
-- **Routine work (Fusion by default):** mechanical, well-specified work (a script with a fixed spec, branch inventories, archiving, labelled corpora, triage against a checklist) and ordinary engineering with clear acceptance criteria (features following an existing pattern, docs rewrites, harnesses repeated per target, benchmarks, wiring). Fusion orchestrates several models per turn and escalates hard steps itself, so per-task cost drops without picking a size by hand. Where the runtime doesn't offer Fusion, or the owner overrides, use the smallest model (Haiku-class) for mechanical work and the mid model (Sonnet-class) for ordinary engineering.
-- **Large model (Opus-class):** proofs, parsers, protocol state machines, anything where a subtle mistake survives the tests; and spec-style writing.
-- **Largest model (Fable-class), sparingly:** design that everything downstream depends on (a schema, a catalogue format) and the adversarial review gates.
-
-Large and largest tasks never default to Fusion: hard tasks keep a known, strong author, and gate reviewers must be provably non-authors (`review-gate.md`, "Author exclusion"). Gates stay on the largest model: that covers review gates and gated tasks (irreversible outward step), so an irreversible action has a known, strong actor and the owner knows what will act when approving it.
-
-The owner can override any choice; record overrides in the plan ("Q5: the JSON parser goes to Opus").
+Every task runs on Fusion; tasks and gates name no model. Fusion orchestrates several models per turn and escalates hard steps itself, so the planner doesn't pick a model per task. Where the runtime doesn't offer Fusion, every task runs on its default model; record that in the plan. Gate reviewers, skeptics and advisors are picked at gate time from non-author models and never run on Fusion (`review-gate.md`, "Author exclusion").
 
 ## Graph data
 

@@ -64,7 +64,7 @@ const gates = tasks.filter(t => t.kind === "gate").map(g => ({
 const out = {
   counts: Object.fromEntries(["todo", "running", "review", "done", "deferred"].map(s => [s, tasks.filter(t => status(t) === s).length])),
   waves, critical,
-  startable: startable.map(t => ({ id: t.id, model: t.model, needsOwner: !!t.gate, name: t.name })),
+  startable: startable.map(t => ({ id: t.id, needsOwner: !!t.gate, name: t.name })),
   gates, scope,
 };
 if (flag === "--render") {
@@ -79,6 +79,6 @@ waves.forEach((w, i) => console.log(`wave ${i + 1}: ${w.join(" ")}`));
 console.log(`critical path (${critical.length}): ${critical.join(" -> ")}`);
 gates.forEach(g => console.log(`gate ${g.id}: waits for ${g.waitsFor.join(" ")}; blocks ${g.blocks.join(" ") || "nothing"}`));
 console.log(startable.length ? "startable now:" : "startable now: none");
-startable.forEach(t => console.log(`  ${t.id} (${t.model}${t.gate ? ", needs owner for outward step" : ""}) ${t.name}`));
+startable.forEach(t => console.log(`  ${t.id}${t.gate ? " (needs owner for outward step)" : ""} ${t.name}`));
 console.log(scope.length ? `scope trace: ${scope.length} problem(s) to put to the owner` : `scope trace: ${asks.length} asks, all traced`);
 scope.forEach(s => console.log(`  ${s}`));

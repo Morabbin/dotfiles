@@ -22,7 +22,6 @@ Concurrency note: <tasks in this wave that touch the same files, and the additiv
 ## <id> · <thread title>
 
 - Thread title: <verb-first title in the owner's words>
-- Model: <model>
 - Depends on: <ids and PR numbers>
 - Unlocks: <ids, or "nothing directly">
 - Gate: <only if the outward step needs the owner>

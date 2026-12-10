@@ -10,8 +10,8 @@ export const meta = {
 }
 
 // args: { gate, milestone, repo, planDir, checkCommand, carryOver?, confidentialFile?,
-//         authorModels: string[] (every model that wrote or revised the work under review, including the planner and advisors consulted;
-//           for a task run on Fusion, the concrete models its usage records show, or else every model Fusion can route to),
+//         authorModels: string[] (every model that wrote or revised the work under review: the models in the Fusion task sessions'
+//           usage records, or else every model Fusion can route to, plus the planner and advisors consulted),
 //         reviewerModels: string[] (candidate reviewers, never Fusion; author models are removed),
 //         asksFile?, ownerMessages?,
 //         extraLenses?: [{key, prompt}], advisorModels?: [string, string], standingRules? }

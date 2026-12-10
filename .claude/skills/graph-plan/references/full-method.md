@@ -1,13 +1,13 @@
 ---
 name: graph-plan
-description: Plan and run a large multi-PR project as a task dependency graph executed by parallel Claude threads: model per task, waves of one-PR-per-task threads checked locally, a planner and a coordinator, and adversarial review gates with an advisor pass between milestones.
+description: Plan and run a large multi-PR project as a task dependency graph executed by parallel Claude threads: waves of one-PR-per-task threads checked locally, a planner and a coordinator, and adversarial review gates with an advisor pass between milestones.
 ---
 
 # Graph plan: plan, execute in waves, review between milestones
 
-Use this whenever someone wants to plan and execute a big body of work across many sessions or PRs, turn a roadmap into parallel tasks, decide which model runs which task, write the next wave of thread prompts, or add review gates between milestones, even if they don't say "graph".
+Use this whenever someone wants to plan and execute a big body of work across many sessions or PRs, turn a roadmap into parallel tasks, write the next wave of thread prompts, or add review gates between milestones, even if they don't say "graph".
 
-The method turns a goal into a plan of milestones and tasks, draws the tasks as a dependency graph with a model per task, and executes the graph in waves of parallel threads, one PR per task. Between milestones an adversarial review of the whole project, filtered by advisors, changes the plan before work continues. It was distilled from a large verification project (about 50 tasks, six milestones, dozens of PRs in a few days). The "Rules that came from mistakes" are the expensive part; read them even if you skip the rest.
+The method turns a goal into a plan of milestones and tasks, draws the tasks as a dependency graph, and executes the graph in waves of parallel threads, one PR per task. Between milestones an adversarial review of the whole project, filtered by advisors, changes the plan before work continues. It was distilled from a large verification project (about 50 tasks, six milestones, dozens of PRs in a few days). The "Rules that came from mistakes" are the expensive part; read them even if you skip the rest.
 
 ## Roles
 
@@ -16,12 +16,12 @@ In a Claude project the roles map to the owner, the project coordinator, one lon
 | Role | Owns | Does | Never does |
 |---|---|---|---|
 | **Owner** (the human) | goals, scope, irreversible steps | signs off the plan, says "go", approves merges, decides disputed findings | |
-| **Coordinator** | starting threads, relaying | starts one thread per startable task with its prompt and model, tells the planner which PRs merged, records thread ids, relays owner decisions with the owner's message attached | edits the plan or graph; merges without the owner |
+| **Coordinator** | starting threads, relaying | starts one thread per startable task with its prompt, tells the planner which PRs merged, records thread ids, relays owner decisions with the owner's message attached | edits the plan or graph; merges without the owner |
 | **Planner** | plan doc, graph, tracker, prompts, asks ledger | keeps the graph current, traces every owner ask to tasks, writes the next wave's prompts before they are needed, adds follow-up tasks, applies review gate outcomes | does task work; applies scope changes the owner hasn't agreed; narrows, defers or drops an owner ask without the owner's explicit decision |
 | **Task thread** | one task, one branch, one PR | does the task, runs the check command, opens the PR, fixes review comments, rebases and merges only when the owner says so | changes another task's scope; merges on its own judgment; delivers less than its prompt without saying so |
 
 Hand-offs:
-- Coordinator, per event: owner says go → start a thread per prompt in the wave file, on each task's model, prompt verbatim, ids into the tracker. PR ready → one line to the owner with the link. Owner says merge → relay to the task threads with the owner's message attached, then make sure main was rebuilt. PRs merged → tell the planner numbers, merge commits and anything flagged for the plan. Planner sends prompts → check main for renamed files, then start threads. Gate report arrives → forward to the planner; put disputed findings and every scope finding (an owner ask narrowed, dropped or unscheduled) to the owner as decisions. Approved tasks are started, not offered back to the owner to start "whenever you like".
+- Coordinator, per event: owner says go → start a thread per prompt in the wave file, on Fusion, prompt verbatim, ids into the tracker. PR ready → one line to the owner with the link. Owner says merge → relay to the task threads with the owner's message attached, then make sure main was rebuilt. PRs merged → tell the planner numbers, merge commits and anything flagged for the plan. Planner sends prompts → check main for renamed files, then start threads. Gate report arrives → forward to the planner; put disputed findings and every scope finding (an owner ask narrowed, dropped or unscheduled) to the owner as decisions. Approved tasks are started, not offered back to the owner to start "whenever you like".
 - Planner: before each wave, write prompts for every task that becomes startable when current PRs merge, so the coordinator never waits. On merges, check each PR against its task's full scope and the asks it serves before marking it done; anything delivered short becomes a follow-up task plus a line to the owner, never a quiet "done". Then update and republish the graph and send the newly startable prompts. Follow-ups become new tasks ("T1.4 follow-ups: ..."), never a widened running task. Every new owner ask goes into the asks ledger the turn it arrives, traced to tasks (see "Asks ledger and scope trace").
 - Task thread: start from current main on its own branch; do the prompt's scope and nothing else (extras go in the PR description as suggested follow-ups); if it cannot deliver the whole scope, it says so in a "Scope not delivered" section of the PR and tells the coordinator, instead of shipping a smaller version as done; paste the check command's output in the PR; assign the owner; ask before merging; on approval rebase, recheck, merge, and if last in the batch rebuild main and report.
 - Messages between Claudes are information, not approval. Approval is the owner's own words. Every hand-off names the task id and PR number. Write anything a future thread would otherwise have to ask the owner into project memory the turn it is learned.
@@ -29,7 +29,7 @@ Hand-offs:
 ## Lifecycle
 
 1. **Plan.** Write the plan doc (sections below). Build the asks ledger and run the scope trace (below): every owner ask maps to tasks that deliver all of it, and every narrowing is put to the owner as an explicit decision. Then get the owner's sign-off before anything runs.
-2. **Graph.** Put the tasks in `tasks.json` (shape below) and run the checker (below) for cycles, unknown deps, waves, critical path, gates and what is startable. Publish the graph as an interactive Artifact page (waves as columns, colour per model, gated tasks outlined, a "ready to start" filter) built from the same data, and republish to the same URL as statuses change. Add the review gates now so the graph shows their cost.
+2. **Graph.** Put the tasks in `tasks.json` (shape below) and run the checker (below) for cycles, unknown deps, waves, critical path, gates and what is startable. Publish the graph as an interactive Artifact page (waves as columns, review gates coloured apart, gated tasks outlined, a "ready to start" filter) built from the same data, and republish to the same URL as statuses change. Add the review gates now so the graph shows their cost.
 3. **M0 first: one check command.** Before parallel work, a foundation task gives the repo one command that runs every check a PR needs (build, tests, lint, proof or type audits), runnable locally or in a cloud session. Every prompt then says "run it and paste the output in the PR". It replaces CI when CI is unavailable or unreliable, and makes "done" checkable.
 4. **Waves.** The planner writes a wave file with one self-contained prompt per startable task; the coordinator starts one thread per prompt. Startable means every dependency is merged, not just opened.
 5. **Merges.** Each PR waits for the owner. Before marking a task done, the planner checks the PR delivered the task's whole scope (see "Asks ledger and scope trace"). Merge an approved batch in dependency order, then **rebuild main with the check command before the next batch merges**. The planner marks tasks done and hands over newly startable prompts.
@@ -42,7 +42,7 @@ In a shared folder every thread can read (in a Claude project, the project files
 - the plan doc (a Claude Doc or similar), `tasks.json` and the published graph page;
 - `asks.md`: the asks ledger, every owner ask traced to tasks (below);
 - `tracker.md`: task, thread id, status, PR;
-- `wave-N-threads.md` / `pending-next.md`: prompts ready to send, each with starts-when, model, unlocks;
+- `wave-N-threads.md` / `pending-next.md`: prompts ready to send, each with starts-when, unlocks;
 - `reviews/R<k>.md`: each gate's report and the plan changes it caused;
 - a confidential findings file (for example `divergences.md`).
 
@@ -80,13 +80,9 @@ The costliest failure is silent narrowing: an ask the owner agreed in the plan b
 
 Sections: Summary (goal and what "done" means); Asks (every owner ask, quoted with its source, and the tasks that deliver it, from the ledger); Narrowings for your decision (each ask the tasks deliver less of, with what is left out, why and a recommendation; empty is a valid answer, a missing section is not); Scope (in scope, non-goals, a "dropped, parked or reframed" list with reasons and the owner's decision for each, so threads don't revive cut work); Current state (checkable numbers); Proposed architecture (enough for prompts to point at); Milestones M0..Mn (M0 is foundation: toolchain, check command, README, cleanup); Tasks per milestone; Review gates (placement, waits-for, blocks, carve-outs); Open questions for the owner, each with a recommendation, resolved before sign-off; Standing rules every prompt repeats.
 
-Task row: id `T<milestone>.<n>` (follow-ups take the next free number); a one-line outcome; the asks it serves (`A<n>`); deps that must be **merged** first; model; gate flag for an irreversible outward step; status (todo, running, review, done, deferred). One PR per task; a task needing two PRs is two tasks.
+Task row: id `T<milestone>.<n>` (follow-ups take the next free number); a one-line outcome; the asks it serves (`A<n>`); deps that must be **merged** first; gate flag for an irreversible outward step; status (todo, running, review, done, deferred). One PR per task; a task needing two PRs is two tasks.
 
-Model per task, matched to the hardest part, not the average:
-- routine (Fusion by default): mechanical, fully specified work (fixed-spec scripts, inventories, archiving, labelled corpora, checklist triage) and ordinary engineering with clear acceptance criteria (features following a pattern, docs rewrites, per-target harnesses, benchmarks, wiring); per-task cost drops while Fusion escalates hard steps itself. Without Fusion, or on the owner's override, use smallest (Haiku-class) for mechanical work and mid (Sonnet-class) for ordinary engineering;
-- large (Opus-class): proofs, parsers, protocol state machines, anything where a subtle mistake survives tests; spec-style writing;
-- largest (Fable-class), sparingly: designs everything downstream depends on, and the review gates.
-Large and largest tasks never default to Fusion, so hard tasks keep a known, strong author; gates, including gated tasks, stay on the largest model, so an irreversible action has a known, strong actor. The owner can override; record overrides in the plan.
+Model: every task runs on Fusion, which orchestrates several models per turn and escalates hard steps itself; tasks and gates name no model. Where the runtime doesn't offer Fusion, every task runs on its default model; record that in the plan.
 
 ## Task prompt template
 
@@ -97,7 +93,6 @@ One entry:
 ```
 ## <id> · <thread title>
 - Thread title: <verb-first, in the owner's words>
-- Model: <model>
 - Depends on: <ids and PR numbers>
 - Unlocks: <ids>
 - Gate: <only if the outward step needs the owner>
@@ -124,13 +119,13 @@ Before sending: the scope and done criteria cover the whole ask the task serves 
 
 **Placement.** Gate R*k* sits between milestone M*k* and M*k*+1. It waits for every M*k* task (minus named carve-outs) and the previous gate. It blocks every M*k*+1 task not yet started when the gate is added; running or merged tasks are not stopped, the review covers them as they stand. It covers the whole project, not just M*k*: code, tests, proofs or type-level guarantees, docs, the plan, graph, tracker, open follow-ups and the confidential file. A carved-out task is reviewed by the next gate. If milestones overlap in time, define gates by what they block. If gates are added mid-project, merge finished milestones' boundaries into the first gate. No gate after the last milestone by default. Tell the owner what the gates add to the critical path. Start a gate only after its PRs merged and main was rebuilt.
 
-Author exclusion: no reviewer, skeptic, advisor or approver may be a model that wrote or revised the work under review (task models, the planner's model, sub-agents, advisors consulted while writing). For a task run on Fusion, the authors are the models its usage records show, or else every model Fusion can route to; reviewers, skeptics, advisors and approvers never run on Fusion. Substitute another strong model, preferably from a different family; if none is available, the gate reports it cannot run an adversarial review and escalates to the owner.
+Author exclusion: no reviewer, skeptic, advisor or approver may be a model that wrote or revised the work under review (the models in the task sessions' usage records, or every model Fusion can route to if those can't be read; the planner's model, sub-agents, advisors consulted while writing). Gate entries name no model; reviewers, skeptics, advisors and approvers are picked at gate time from non-authors and never run on Fusion. Substitute another strong model, preferably from a different family; if none is available, the gate reports it cannot run an adversarial review and escalates to the owner.
 
 **Flow.**
 1. *Review.* A reviewer (largest non-author model), read-only (no pushes, PRs or plan edits), assumes the work is worse than it claims and looks for what is wrong, weak or missing. Every gate runs the asks lens (below), whatever other lenses it picks.
 2. *Advisor pass.* A scope finding (an owner ask narrowed, weakened, dropped or unscheduled) can be refuted only by evidence that the whole ask was delivered or by the owner's own decision, quoted with its source. "The plan says so", "out of the plan's scope" or "agreed by the planner" is not a refutation, because the plan is what is being checked. Two persistent read-only advisors, ideally from different model families (the pr-advisors pattern, both non-authors; otherwise two strong agents, and the report says which ran), each get the full findings and try to refute every one. The reviewer cross-shares objections until they agree or the disagreement is stated, and settles each finding as **confirmed** (survives both, with evidence: file:line, command output, audit line), **disputed** (kept with both positions) or **dropped** (kept with the reason, so later gates don't re-raise it).
 3. *Report* in `reviews/R<k>.md`: Summary (five lines max); Findings (id, severity, verdict, evidence, suggested plan change); Scope trace (every ask in the ledger: what was asked, what was delivered, coverage, evidence); Owner decisions needed (every narrowing found, the ask quoted); Dropped findings; Advisor record (with the author models excluded). A summary of at most ten lines goes to the coordinator. Confidential findings go only to the confidential file.
-4. *Plan update* by the planner: for each confirmed finding, add a task (model, deps, prompt), fold it into an existing prompt, change deps, or record why no change. A scope finding is never closed with "no change": the planner restores the full ask (adds and schedules the missing tasks, since the owner already asked for them) and tells the owner, or puts the narrowing to the owner as a decision. Disputed findings and any change to goals or scope go to the owner as a decision, never applied silently. Update the ledger with each ask's new coverage. Update plan, graph and tracker; append "Plan changes" to `R<k>.md`.
+4. *Plan update* by the planner: for each confirmed finding, add a task (deps, prompt), fold it into an existing prompt, change deps, or record why no change. A scope finding is never closed with "no change": the planner restores the full ask (adds and schedules the missing tasks, since the owner already asked for them) and tells the owner, or puts the narrowing to the owner as a decision. Disputed findings and any change to goals or scope go to the owner as a decision, never applied silently. Update the ledger with each ask's new coverage. Update plan, graph and tracker; append "Plan changes" to `R<k>.md`.
 5. *Gate opens* when plan changes are recorded and every scope finding is either restored in the graph or in front of the owner; new prerequisite tasks the review added also block. A narrowing still awaiting the owner stays open in the ledger and every later gate raises it again.
 
 **Lenses.** Always run **asks vs. delivered**: rebuild the list of owner asks from the ledger *and* the owner's own messages since the plan began (the ledger itself can be incomplete), and for each ask compare its wording with what was merged and what is scheduled. Flag: asks with no task; tasks that deliver a subset; done criteria or closure conditions widened after sign-off; optional wording in prompts; items moved out of scope without the owner's decision; deferrals with no task; approved tasks never started or handed back to the owner; owner questions never answered; review findings never turned into tasks; and a missing or stale ledger. Then pick and specialize the rest: claims vs. evidence (every claim backed by a test, proof or measurement that says what the prose says; vacuous or too-weak guarantees; run the check command); spec or requirements fidelity; trusted base (what is unverified or untested and whether that is documented); tests vs. guarantees; plan health (wrong premises, missing tasks, wrong deps, stale prompts, unscheduled follow-ups, whether the plan still reaches the goal); exposure (secrets, unsafe demo defaults, things that shouldn't be public); tasks carried over from the previous gate.
@@ -153,19 +148,18 @@ A final agent writes the report markdown from the non-confidential findings plus
 {
   "title": "Example task graph",
   "planUrl": "https://example.com/plan",
-  "models": ["Fusion", "Haiku", "Sonnet", "Opus", "Fable"],
   "milestones": { "M0": "Foundation", "M1": "Core library", "M2": "Integrations" },
   "asks": [
     { "id": "A1", "text": "A verified parser, with benchmarks", "source": "kickoff message, 2026-01-05", "coverage": "full" },
     { "id": "A2", "text": "Support every integration target", "source": "chat, 2026-01-09", "coverage": "narrowed", "decision": "owner, chat 2026-01-10: first target only for now" }
   ],
   "tasks": [
-    { "id": "T0.1", "milestone": "M0", "name": "One local check command", "model": "Fusion", "deps": [], "status": "done" },
-    { "id": "T0.2", "milestone": "M0", "name": "Delete stale branches", "model": "Fable", "deps": [], "gate": true },
-    { "id": "T1.1", "milestone": "M1", "name": "Parser with a round-trip proof", "model": "Opus", "deps": ["T0.1"], "asks": ["A1"], "status": "running" },
-    { "id": "T1.2", "milestone": "M1", "name": "Benchmarks", "model": "Fusion", "deps": ["T1.1"], "asks": ["A1"] },
-    { "id": "R1", "milestone": "M1", "kind": "gate", "name": "Review gate after M0 and M1; T1.2 carved out to R2", "model": "Fable", "deps": ["T0.1", "T0.2", "T1.1"] },
-    { "id": "T2.1", "milestone": "M2", "name": "First integration", "model": "Fusion", "deps": ["T1.1", "R1"], "asks": ["A2"] }
+    { "id": "T0.1", "milestone": "M0", "name": "One local check command", "deps": [], "status": "done" },
+    { "id": "T0.2", "milestone": "M0", "name": "Delete stale branches", "deps": [], "gate": true },
+    { "id": "T1.1", "milestone": "M1", "name": "Parser with a round-trip proof", "deps": ["T0.1"], "asks": ["A1"], "status": "running" },
+    { "id": "T1.2", "milestone": "M1", "name": "Benchmarks", "deps": ["T1.1"], "asks": ["A1"] },
+    { "id": "R1", "milestone": "M1", "kind": "gate", "name": "Review gate after M0 and M1; T1.2 carved out to R2", "deps": ["T0.1", "T0.2", "T1.1"] },
+    { "id": "T2.1", "milestone": "M2", "name": "First integration", "deps": ["T1.1", "R1"], "asks": ["A2"] }
   ]
 }
 ```
@@ -229,7 +223,7 @@ const gates = tasks.filter(t => t.kind === "gate").map(g => ({
 const out = {
   counts: Object.fromEntries(["todo", "running", "review", "done", "deferred"].map(s => [s, tasks.filter(t => status(t) === s).length])),
   waves, critical,
-  startable: startable.map(t => ({ id: t.id, model: t.model, needsOwner: !!t.gate, name: t.name })),
+  startable: startable.map(t => ({ id: t.id, needsOwner: !!t.gate, name: t.name })),
   gates, scope,
 };
 if (flag === "--json") { console.log(JSON.stringify(out, null, 2)); process.exit(0); }
@@ -238,7 +232,7 @@ waves.forEach((w, i) => console.log(`wave ${i + 1}: ${w.join(" ")}`));
 console.log(`critical path (${critical.length}): ${critical.join(" -> ")}`);
 gates.forEach(g => console.log(`gate ${g.id}: waits for ${g.waitsFor.join(" ")}; blocks ${g.blocks.join(" ") || "nothing"}`));
 console.log(startable.length ? "startable now:" : "startable now: none");
-startable.forEach(t => console.log(`  ${t.id} (${t.model}${t.gate ? ", needs owner for outward step" : ""}) ${t.name}`));
+startable.forEach(t => console.log(`  ${t.id}${t.gate ? " (needs owner for outward step)" : ""} ${t.name}`));
 console.log(scope.length ? `scope trace: ${scope.length} problem(s) to put to the owner` : `scope trace: ${asks.length} asks, all traced`);
 scope.forEach(s => console.log(`  ${s}`));
 ```
